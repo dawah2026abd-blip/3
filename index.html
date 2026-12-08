@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>الفونوغراف — نموذج ثلاثي الأبعاد عالي الجودة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ivory: #ece4d4;
+    --brass: #d4af37;
+    --muted: #8a9098;
+    --line: rgba(236,228,212,0.12);
+    --panel: rgba(12,14,18,0.72);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%; background: #08090c; color: var(--ivory);
+    font-family: 'Tajawal', sans-serif; overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  #stage { position: fixed; inset: 0; touch-action: none; }
+  #stage canvas { display: block; }
+
+  .vignette {
+    position: fixed; inset: 0; pointer-events: none; z-index: 1;
+    background: radial-gradient(ellipse at 50% 45%, transparent 30%, rgba(0,0,0,0.55) 100%);
+  }
+  .grain {
+    position: fixed; inset: 0; pointer-events: none; z-index: 1; opacity: 0.06;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  header {
+    position: fixed; top: 28px; right: 32px; z-index: 5;
+    pointer-events: none; text-align: right;
+  }
+  header h1 {
+    font-size: 28px; font-weight: 800; letter-spacing: -0.02em;
+    background: linear-gradient(135deg, #f0e0b0, #d4af37 60%, #8a6f20);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  header p {
+    margin-top: 6px; font-size: 13px; color: var(--muted);
+    letter-spacing: 0.02em;
+  }
+
+  nav.views {
+    position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%);
+    z-index: 5; display: flex; gap: 6px; padding: 6px;
+    background: var(--panel); backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--line); border-radius: 999px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+  nav.views button {
+    font-family: inherit; font-size: 13px; font-weight: 500;
+    color: var(--ivory); background: transparent;
+    border: 0; border-radius: 999px; padding: 8px 16px;
+    cursor: pointer; transition: background .2s, color .2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  nav.views button:hover { background: rgba(236,228,212,0.1); }
+  nav.views button.active {
+    background: rgba(212,175,55,0.2); color: var(--brass);
+  }
+  nav.views button:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+
+  .stats {
+    position: fixed; bottom: 28px; right: 32px; z-index: 5;
+    font-size: 11px; color: var(--muted); letter-spacing: 0.05em;
+    font-variant-numeric: tabular-nums; pointer-events: none;
+    font-family: 'SF Mono', 'Monaco', monospace;
+  }
+  .stats b { color: var(--brass); font-weight: 600; }
+
+  #loading {
+    position: fixed; inset: 0; z-index: 10;
+    display: grid; place-items: center;
+    background: #08090c; color: var(--muted); font-size: 15px;
+    transition: opacity .6s ease;
+  }
+  #loading.hidden { opacity: 0; pointer-events: none; }
+  #loading .spinner {
+    width: 32px; height: 32px; margin: 0 auto 16px;
+    border: 2px solid rgba(212,175,55,0.2);
+    border-top-color: var(--brass);
+    border-radius: 50%; animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @media (max-width: 720px) {
+    header { top: 18px; right: 20px; }
+    header h1 { font-size: 20px; }
+    header p { display: none; }
+    nav.views {
+      bottom: 20px; left: 12px; right: 12px; transform: none;
+      justify-content: center; flex-wrap: wrap;
+    }
+    nav.views button { padding: 7px 11px; font-size: 12px; }
+    .stats { display: none; }
+  }
+</style>
+</head>
+<body>
+  <div id="stage" aria-label="نموذج ثلاثي الأبعاد لفونوغراف كلاسيكي"></div>
+  <div class="vignette"></div>
+  <div class="grain"></div>
+
+  <header>
+    <h1>الفونوغراف</h1>
+    <p>نموذج ثلاثي الأبعاد عالي الجودة · اسحب للدوران · عجلة للتقريب</p>
+  </header>
+
+  <nav class="views" role="tablist" aria-label="طرق العرض">
+    <button data-view="hero" class="active" type="button">عام</button>
+    <button data-view="front" type="button">أمامي</button>
+    <button data-view="side" type="button">جانبي</button>
+    <button data-view="horn" type="button">البوق</button>
+    <button data-view="record" type="button">الأسطوانة</button>
+    <button data-view="top" type="button">علوي</button>
+    <button id="autorot" type="button">دوران تلقائي</button>
+  </nav>
+
+  <div class="stats">
+    <div>FPS <b id="fps">60</b></div>
+    <div><b id="tri">0</b> مثلث</div>
+  </div>
+
+  <div id="loading">
+    <div>
+      <div class="spinner"></div>
+      <div>جارٍ تجهيز النموذج…</div>
+    </div>
+  </div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
+
+// ============================================================
+// RENDERER
+// ============================================================
+const stage = document.getElementById('stage');
+const isMobile = window.matchMedia('(max-width: 720px)').matches;
+
+const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+const pixelRatio = Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2);
+renderer.setPixelRatio(pixelRatio);
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+stage.appendChild(renderer.domElement);
+
+// ============================================================
+// SCENE / CAMERA
+// ============================================================
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x08090c);
+scene.fog = new THREE.Fog(0x08090c, 14, 32);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.85;
+
+const camera = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 0.1, 100);
+camera.position.set(4.5, 3.5, 5.5);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1.2, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.minDistance = 2.5;
+controls.maxDistance = 14;
+controls.maxPolarAngle = Math.PI * 0.48;
+controls.enablePan = false;
+controls.autoRotateSpeed = 0.6;
+
+// ============================================================
+// LIGHTS
+// ============================================================
+scene.add(new THREE.HemisphereLight(0x8899bb, 0x151820, 0.4));
+
+const key = new THREE.DirectionalLight(0xfff0dd, 3.5);
+key.position.set(5, 9, 5);
+key.castShadow = true;
+const shadowRes = isMobile ? 1024 : 2048;
+key.shadow.mapSize.set(shadowRes, shadowRes);
+key.shadow.camera.left = -5;
+key.shadow.camera.right = 5;
+key.shadow.camera.top = 5;
+key.shadow.camera.bottom = -5;
+key.shadow.camera.near = 0.5;
+key.shadow.camera.far = 25;
+key.shadow.bias = -0.0005;
+key.shadow.radius = 6;
+scene.add(key);
+
+const rim = new THREE.DirectionalLight(0x6688ff, 2.2);
+rim.position.set(-6, 4, -6);
+scene.add(rim);
+
+const fill = new THREE.DirectionalLight(0xffaa66, 0.9);
+fill.position.set(-4, 2, 4);
+scene.add(fill);
+
+const spot = new THREE.SpotLight(0xffeedd, 18, 12, Math.PI / 7, 0.5, 1.5);
+spot.position.set(0, 8, 1);
+spot.target.position.set(0, 1, 0);
+spot.castShadow = true;
+spot.shadow.mapSize.set(isMobile ? 512 : 1024, isMobile ? 512 : 1024);
+spot.shadow.bias = -0.0005;
+spot.shadow.radius = 4;
+scene.add(spot, spot.target);
+
+// ============================================================
+// FLOOR
+// ============================================================
+const floorMat = new THREE.MeshPhysicalMaterial({
+  color: 0x0a0c10,
+  roughness: 0.32,
+  metalness: 0.5,
+  clearcoat: 0.9,
+  clearcoatRoughness: 0.35,
+  envMapIntensity: 0.6,
+});
+const floor = new THREE.Mesh(new THREE.CircleGeometry(20, 64), floorMat);
+floor.rotation.x = -Math.PI / 2;
+floor.receiveShadow = true;
+scene.add(floor);
+
+// ============================================================
+// TEXTURES
+// ============================================================
+function rng(seed) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function canvasTexture(w, h, draw, { srgb = true } = {}) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  draw(g, w, h);
+  const t = new THREE.CanvasTexture(c);
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return t;
+}
+
+const woodMap = canvasTexture(1024, 1024, (g, w, h) => {
+  const rand = rng(11);
+  g.fillStyle = '#3a2010'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 320; i++) {
+    const y = rand() * h;
+    const amp = 2 + rand() * 8;
+    const freq = 0.002 + rand() * 0.008;
+    const phase = rand() * 10;
+    const dark = rand() > 0.5;
+    const alpha = 0.05 + rand() * 0.25;
+    g.strokeStyle = dark ? `rgba(20,10,4,${alpha})` : `rgba(120,70,35,${alpha * 0.8})`;
+    g.lineWidth = 0.5 + rand() * 2.5;
+    g.beginPath();
+    for (let x = 0; x <= w; x += 8) {
+      const yy = y + Math.sin(x * freq + phase) * amp;
+      x === 0 ? g.moveTo(x, yy) : g.lineTo(x, yy);
+    }
+    g.stroke();
+  }
+  for (let k = 0; k < 3; k++) {
+    const cx = rand() * w, cy = rand() * h, r = 15 + rand() * 25;
+    for (let ring = r; ring > 2; ring -= 3) {
+      g.strokeStyle = `rgba(20,8,2,${0.3 + (1 - ring / r) * 0.5})`;
+      g.lineWidth = 1.5;
+      g.beginPath();
+      g.ellipse(cx, cy, ring * 1.6, ring, rand() * 0.3, 0, Math.PI * 2);
+      g.stroke();
+    }
+  }
+});
+
+const vinylMap = canvasTexture(1024, 1024, (g, w, h) => {
+  const c = w / 2;
+  g.fillStyle = '#0a0a0a'; g.fillRect(0, 0, w, h);
+  const R = c * 0.95, innerR = c * 0.42;
+  for (let i = 0; i < 180; i++) {
+    const t = i / 180;
+    const r = innerR + (R - innerR) * t;
+    const bright = Math.random() > 0.5;
+    g.strokeStyle = bright
+      ? `rgba(60,60,65,${0.3 + Math.random() * 0.4})`
+      : `rgba(15,15,18,${0.5 + Math.random() * 0.4})`;
+    g.lineWidth = 0.5 + Math.random() * 1.2;
+    g.beginPath();
+    g.arc(c, c, r, 0, Math.PI * 2);
+    g.stroke();
+  }
+  g.fillStyle = '#8b1a1a';
+  g.beginPath(); g.arc(c, c, innerR * 0.95, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = '#d4af37'; g.lineWidth = 3;
+  g.beginPath(); g.arc(c, c, innerR * 0.85, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = '#f0e0b0';
+  g.font = 'bold 44px serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('GRAMOPHONE', c, c - 30);
+  g.font = '28px serif';
+  g.fillText('RECORDS', c, c + 28);
+  g.fillStyle = '#000';
+  g.beginPath(); g.arc(c, c, 12, 0, Math.PI * 2); g.fill();
+});
+
+const namePlateMap = canvasTexture(512, 128, (g, w, h) => {
+  g.fillStyle = '#8a6f20'; g.fillRect(0, 0, w, h);
+  const grad = g.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, 'rgba(255,220,150,0.4)');
+  grad.addColorStop(0.5, 'rgba(0,0,0,0)');
+  grad.addColorStop(1, 'rgba(0,0,0,0.3)');
+  g.fillStyle = grad; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#2a2008';
+  g.font = 'bold 52px serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('PHONOGRAPH', w / 2, h / 2);
+});
+
+// ============================================================
+// MATERIALS
+// ============================================================
+const mats = {
+  wood: new THREE.MeshPhysicalMaterial({
+    map: woodMap, roughness: 0.45, metalness: 0,
+    clearcoat: 0.7, clearcoatRoughness: 0.25, envMapIntensity: 0.6,
+  }),
+  brass: new THREE.MeshPhysicalMaterial({
+    color: 0xd4af37, metalness: 1, roughness: 0.22,
+    clearcoat: 0.3, clearcoatRoughness: 0.15, envMapIntensity: 1.8,
+  }),
+  horn: new THREE.MeshPhysicalMaterial({
+    color: 0xe0b840, metalness: 1, roughness: 0.15,
+    clearcoat: 0.4, clearcoatRoughness: 0.1, envMapIntensity: 2.2,
+    side: THREE.DoubleSide,
+  }),
+  darkBrass: new THREE.MeshPhysicalMaterial({
+    color: 0x8a6f20, metalness: 1, roughness: 0.3, envMapIntensity: 1.2,
+  }),
+  felt: new THREE.MeshPhysicalMaterial({
+    color: 0x5a0e1a, roughness: 0.95, metalness: 0,
+    sheen: 1, sheenColor: 0x8b2530, sheenRoughness: 0.6,
+  }),
+  vinyl: new THREE.MeshPhysicalMaterial({
+    map: vinylMap, roughness: 0.3, metalness: 0.1,
+    clearcoat: 0.5, clearcoatRoughness: 0.2, envMapIntensity: 0.8,
+  }),
+  chrome: new THREE.MeshPhysicalMaterial({
+    color: 0xdddddd, metalness: 1, roughness: 0.1, envMapIntensity: 1.5,
+  }),
+  namePlate: new THREE.MeshPhysicalMaterial({
+    map: namePlateMap, metalness: 1, roughness: 0.3, envMapIntensity: 1,
+  }),
+};
+
+function mesh(geo, mat) {
+  const m = new THREE.Mesh(geo, mat);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  return m;
+}
+
+// ============================================================
+// GRAMOPHONE
+// ============================================================
+const gramophone = new THREE.Group();
+scene.add(gramophone);
+
+// --- Base ---
+function buildBase() {
+  const g = new THREE.Group();
+
+  const body = mesh(new RoundedBoxGeometry(2.4, 0.65, 1.6, 4, 0.06), mats.wood);
+  body.position.y = 0.36;
+  g.add(body);
+
+  const topTrim = mesh(new RoundedBoxGeometry(2.46, 0.06, 1.66, 3, 0.02), mats.wood);
+  topTrim.position.y = 0.71;
+  g.add(topTrim);
+
+  const botTrim = mesh(new RoundedBoxGeometry(2.46, 0.08, 1.66, 3, 0.02), mats.wood);
+  botTrim.position.y = 0.05;
+  g.add(botTrim);
+
+  const bedPlate = mesh(new RoundedBoxGeometry(2.2, 0.02, 1.4, 2, 0.01), mats.brass);
+  bedPlate.position.y = 0.745;
+  g.add(bedPlate);
+
+  const feet = [[-1.1, 0.7], [1.1, 0.7], [-1.1, -0.7], [1.1, -0.7]];
+  for (const [x, z] of feet) {
+    const foot = mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.06, 20), mats.brass);
+    foot.position.set(x, 0.03, z);
+    g.add(foot);
+  }
+
+  // Front nameplate
+  const namePlate = mesh(new THREE.BoxGeometry(0.6, 0.12, 0.02), mats.namePlate);
+  namePlate.position.set(0, 0.4, 0.805);
+  g.add(namePlate);
+
+  // Corner brackets
+  for (const [x, z] of feet) {
+    const v = mesh(new THREE.BoxGeometry(0.06, 0.5, 0.02), mats.brass);
+    v.position.set(x * 1.17, 0.36, z * 0.79 + Math.sign(z) * 0.01);
+    v.rotation.y = z > 0 ? 0 : Math.PI;
+    g.add(v);
+    const h = mesh(new THREE.BoxGeometry(0.02, 0.06, 0.3), mats.brass);
+    h.position.set(x * 1.19, 0.36, z * 0.55);
+    g.add(h);
+  }
+
+  return g;
+}
+
+// --- Platter & Record ---
+let platterGroup;
+function buildPlatter() {
+  const g = new THREE.Group();
+  g.position.set(0, 0.78, 0);
+
+  const platter = mesh(new THREE.CylinderGeometry(0.56, 0.56, 0.06, 64), mats.darkBrass);
+  platter.position.y = 0.03;
+  g.add(platter);
+
+  const felt = mesh(new THREE.CylinderGeometry(0.54, 0.54, 0.01, 64), mats.felt);
+  felt.position.y = 0.065;
+  g.add(felt);
+
+  const record = mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.012, 128), mats.vinyl);
+  record.position.y = 0.076;
+  g.add(record);
+
+  const spindle = mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.08, 16), mats.chrome);
+  spindle.position.y = 0.12;
+  g.add(spindle);
+
+  return g;
+}
+
+// --- Tonearm ---
+function buildTonearm() {
+  const g = new THREE.Group();
+
+  const pivotBase = mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.08, 32), mats.brass);
+  pivotBase.position.set(0.6, 0.79, -0.3);
+  g.add(pivotBase);
+
+  const pivotPost = mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.15, 16), mats.chrome);
+  pivotPost.position.set(0.6, 0.88, -0.3);
+  g.add(pivotPost);
+
+  const armCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0.6, 0.95, -0.3),
+    new THREE.Vector3(0.5, 0.98, -0.1),
+    new THREE.Vector3(0.35, 1.0, 0.05),
+    new THREE.Vector3(0.2, 0.98, 0.15),
+  ]);
+  const arm = mesh(new THREE.TubeGeometry(armCurve, 32, 0.022, 12, false), mats.chrome);
+  g.add(arm);
+
+  const soundbox = new THREE.Group();
+  soundbox.position.set(0.2, 0.95, 0.15);
+
+  const sbBody = mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.06, 24), mats.brass);
+  sbBody.rotation.z = Math.PI / 2;
+  soundbox.add(sbBody);
+
+  const grill = mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.01, 24), mats.chrome);
+  grill.rotation.z = Math.PI / 2;
+  grill.position.x = 0.035;
+  soundbox.add(grill);
+
+  const needle = mesh(new THREE.CylinderGeometry(0.004, 0.002, 0.1, 8), mats.chrome);
+  needle.position.set(0, -0.08, 0);
+  soundbox.add(needle);
+
+  g.add(soundbox);
+  return g;
+}
+
+// --- Horn (the star) ---
+let hornGroup;
+function buildHorn() {
+  const g = new THREE.Group();
+  const length = 2.2;
+  const segments = 120;
+
+  const profile = [];
+  for (let i = 0; i <= segments; i++) {
+    const t = i / segments;
+    let r = 0.14 + Math.pow(t, 2.8) * 1.05;
+    r += Math.sin(t * Math.PI * 16) * 0.015 * (0.4 + t);
+    profile.push(new THREE.Vector2(r, t * length));
+  }
+
+  const horn = mesh(new THREE.LatheGeometry(profile, 128), mats.horn);
+  g.add(horn);
+
+  const ringPositions = [0.2, 0.5, 0.85, 1.3, 1.7];
+  for (const y of ringPositions) {
+    const t = y / length;
+    const r = 0.14 + Math.pow(t, 2.8) * 1.05;
+    const ring = mesh(new THREE.TorusGeometry(r + 0.01, 0.012, 8, 64), mats.darkBrass);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = y;
+    g.add(ring);
+  }
+
+  const bellR = 0.14 + 1.05;
+  const rim = mesh(new THREE.TorusGeometry(bellR, 0.025, 12, 128), mats.horn);
+  rim.rotation.x = Math.PI / 2;
+  rim.position.y = length;
+  g.add(rim);
+
+  const baseRing = mesh(new THREE.TorusGeometry(0.16, 0.03, 12, 32), mats.darkBrass);
+  baseRing.rotation.x = Math.PI / 2;
+  baseRing.position.y = 0.02;
+  g.add(baseRing);
+
+  return g;
+}
+
+// --- Crank ---
+function buildCrank() {
+  const g = new THREE.Group();
+
+  const axle = mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.25, 16), mats.chrome);
+  axle.rotation.z = Math.PI / 2;
+  axle.position.set(-1.25, 0.4, 0.2);
+  g.add(axle);
+
+  const arm = mesh(new THREE.BoxGeometry(0.05, 0.3, 0.05), mats.brass);
+  arm.position.set(-1.4, 0.5, 0.2);
+  g.add(arm);
+
+  const grip = mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.15, 20), mats.wood);
+  grip.rotation.z = Math.PI / 2;
+  grip.position.set(-1.48, 0.65, 0.2);
+  g.add(grip);
+
+  const cap = mesh(new THREE.SphereGeometry(0.04, 16, 12), mats.brass);
+  cap.position.set(-1.4, 0.65, 0.2);
+  g.add(cap);
+
+  return g;
+}
+
+// Assemble
+gramophone.add(buildBase());
+platterGroup = buildPlatter();
+gramophone.add(platterGroup);
+gramophone.add(buildTonearm());
+
+hornGroup = buildHorn();
+hornGroup.position.set(0.6, 0.9, -0.3);
+hornGroup.rotation.x = 0.35;
+hornGroup.rotation.z = -0.2;
+gramophone.add(hornGroup);
+
+gramophone.add(buildCrank());
+
+// ============================================================
+// DUST PARTICLES
+// ============================================================
+const dustCount = 220;
+const dustPos = new Float32Array(dustCount * 3);
+const dustSeed = new Float32Array(dustCount);
+for (let i = 0; i < dustCount; i++) {
+  dustPos[i * 3] = (Math.random() - 0.5) * 14;
+  dustPos[i * 3 + 1] = Math.random() * 7;
+  dustPos[i * 3 + 2] = (Math.random() - 0.5) * 14;
+  dustSeed[i] = Math.random() * Math.PI * 2;
+}
+const dustGeo = new THREE.BufferGeometry();
+dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+const dustMat = new THREE.PointsMaterial({
+  color: 0xffddaa, size: 0.018, transparent: true, opacity: 0.5,
+  depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true,
+});
+const dust = new THREE.Points(dustGeo, dustMat);
+scene.add(dust);
+
+// ============================================================
+// POST-PROCESSING
+// ============================================================
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+
+const bloom = new UnrealBloomPass(
+  new THREE.Vector2(window.innerWidth, window.innerHeight),
+  0.28, 0.55, 0.88
+);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+let smaa = null;
+if (!isMobile) {
+  smaa = new SMAAPass(1, 1);
+  composer.addPass(smaa);
+}
+composer.setSize(window.innerWidth, window.innerHeight);
+
+// ============================================================
+// CAMERA VIEWS
+// ============================================================
+const VIEWS = {
+  hero:   { pos: [4.5, 3.5, 5.5],  target: [0, 1.2, 0] },
+  front:  { pos: [0, 2.2, 7],      target: [0, 1.2, 0] },
+  side:   { pos: [7, 2.5, 0],      target: [0, 1.2, 0] },
+  horn:   { pos: [2.5, 4.2, 3.5],  target: [0.8, 2.4, 0.2] },
+  record: { pos: [1.6, 1.8, 2.0],  target: [0, 0.8, 0] },
+  top:    { pos: [0.01, 8, 0.5],   target: [0, 0.9, 0] },
+};
+
+let camAnim = null;
+
+function goToView(name) {
+  const v = VIEWS[name];
+  if (!v) return;
+  camAnim = {
+    fromPos: camera.position.clone(),
+    fromTarget: controls.target.clone(),
+    toPos: new THREE.Vector3(...v.pos),
+    toTarget: new THREE.Vector3(...v.target),
+    t: 0,
+  };
+}
+
+document.querySelectorAll('nav.views [data-view]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('nav.views [data-view]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    controls.autoRotate = false;
+    document.getElementById('autorot').classList.remove('active');
+    goToView(btn.dataset.view);
+  });
+});
+
+document.getElementById('autorot').addEventListener('click', (e) => {
+  controls.autoRotate = !controls.autoRotate;
+  e.currentTarget.classList.toggle('active', controls.autoRotate);
+  if (controls.autoRotate) {
+    document.querySelectorAll('nav.views [data-view]').forEach(b => b.classList.remove('active'));
+    document.querySelector('nav.views [data-view="hero"]').classList.add('active');
+  }
+});
+
+// ============================================================
+// ANIMATION LOOP
+// ============================================================
+const clock = new THREE.Clock();
+let frameCount = 0, lastFpsTime = performance.now(), currentFps = 60;
+const fpsEl = document.getElementById('fps');
+const triEl = document.getElementById('tri');
+
+let loaded = false;
+let sceneTime = 0;
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  sceneTime += dt;
+
+  // Camera transitions
+  if (camAnim) {
+    camAnim.t = Math.min(1, camAnim.t + dt * 1.6);
+    const e = 1 - Math.pow(1 - camAnim.t, 3);
+    camera.position.lerpVectors(camAnim.fromPos, camAnim.toPos, e);
+    controls.target.lerpVectors(camAnim.fromTarget, camAnim.toTarget, e);
+    if (camAnim.t >= 1) camAnim = null;
+  }
+
+  // Platter rotation (slow, like a record playing)
+  platterGroup.rotation.y += dt * 0.35;
+
+  // Dust drift
+  const positions = dustGeo.attributes.position.array;
+  for (let i = 0; i < dustCount; i++) {
+    const s = dustSeed[i];
+    positions[i * 3] += Math.sin(sceneTime * 0.3 + s) * dt * 0.06;
+    positions[i * 3 + 1] += Math.cos(sceneTime * 0.2 + s) * dt * 0.04;
+    positions[i * 3 + 2] += Math.sin(sceneTime * 0.25 + s * 1.3) * dt * 0.06;
+    if (positions[i * 3 + 1] > 7) positions[i * 3 + 1] = 0.1;
+    if (positions[i * 3 + 1] < 0) positions[i * 3 + 1] = 7;
+  }
+  dustGeo.attributes.position.needsUpdate = true;
+
+  controls.update();
+  composer.render();
+
+  // FPS counter
+  frameCount++;
+  const now = performance.now();
+  if (now - lastFpsTime > 500) {
+    currentFps = Math.round((frameCount * 1000) / (now - lastFpsTime));
+    fpsEl.textContent = currentFps;
+    frameCount = 0;
+    lastFpsTime = now;
+  }
+
+  if (!loaded) {
+    loaded = true;
+    let tris = 0;
+    scene.traverse(o => {
+      if (o.isMesh && o.geometry) {
+        const g = o.geometry;
+        if (g.index) tris += g.index.count / 3;
+        else if (g.attributes.position) tris += g.attributes.position.count / 3;
+      }
+    });
+    triEl.textContent = tris > 1000 ? `${(tris / 1000).toFixed(0)}K` : tris.toFixed(0);
+    setTimeout(() => document.getElementById('loading').classList.add('hidden'), 200);
+  }
+}
+
+// ============================================================
+// RESIZE
+// ============================================================
+function onResize() {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  composer.setSize(window.innerWidth, window.innerHeight);
+  if (smaa) smaa.setSize(window.innerWidth, window.innerHeight);
+}
+window.addEventListener('resize', onResize);
+
+// ============================================================
+// INIT
+// ============================================================
+onResize();
+animate();
+</script>
+</body>
+</html>
